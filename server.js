@@ -3,8 +3,10 @@ import http from "node:http";
 import { gzipSync } from "node:zlib";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { webcrypto } from "node:crypto";
 import worker from "./worker.js";
 
+globalThis.crypto ??= webcrypto; // Node 18 ما فيه crypto جاهز
 const { UPSTASH_REDIS_REST_URL: URL_, UPSTASH_REDIS_REST_TOKEN: TOKEN, PORT = 3000 } = process.env;
 // التخزين: ملف على القرص (في Railway أضف Volume للخدمة عشان ما تضيع الهدايا)
 const DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH || "./data";
