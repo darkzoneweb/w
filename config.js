@@ -6,13 +6,23 @@ module.exports = {
   ownerId: process.env.OWNER_ID,
 
   aiKeys: [
+    // Gemini Interactions (الأساسي)
     { provider: 'gemini', type: 'interactions', key: 'AQ.Ab8RN6Lk81vMYTHYLUh5WqFhEEc_3mGin1cG36lbEg2mz1SfKQ', model: 'gemini-4-hydrogen' },
-    { provider: 'gemini-compat', key: 'AQ.Ab8RN6Lk81vMYTHYLUh5WqFhEEc_3mGin1cG36lbEg2mz1SfKQ', baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/', model: 'gemini-4-hydrogen' },
+
+    // Groq
     { provider: 'groq-2', key: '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', baseURL: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
+
+    // Cerebras
     { provider: 'cerebras', key: 'csk-2feh4665p9y32jwy5etm3fkd8cfh52w4dj3t2ekd5t2yh43k', baseURL: 'https://api.cerebras.ai/v1', model: 'llama-3.3-70b' },
+
+    // NVIDIA
     { provider: 'nvidia', key: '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', baseURL: 'https://integrate.api.nvidia.com/v1', model: 'meta/llama-3.3-70b-instruct' },
+
+    // Codestral
     { provider: 'codestral', key: '2kutMTaniEaGOJXkOWBcyt9eE70ZmS4r', baseURL: 'https://codestral.mistral.ai/v1', model: 'codestral-latest' },
-    { provider: 'chutes', key: 'cpk_54cf325756a54a84a7730eb12b7a203e.d2055a9231325ba5b31b765bb0001987.EJPb6s3CY2MyOPgQtNwJAew9aic7hRHA', baseURL: 'https://llm.chutes.ai/v1', model: 'deepseek-ai/DeepSeek-V3-0324' },
+
+    // Chutes — النموذج الحي
+    { provider: 'chutes', key: 'cpk_54cf325756a54a84a7730eb12b7a203e.d2055a9231325ba5b31b765bb0001987.EJPb6s3CY2MyOPgQtNwJAew9aic7hRHA', baseURL: 'https://llm.chutes.ai/v1', model: 'Qwen/Qwen3-32B-TEE' },
   ],
 
   defaultPersona:
