@@ -406,13 +406,16 @@ const logic = {
   },
 
   async ask(interaction) {
-    const p = interaction.options.getString('prompt');
-    await interaction.deferReply();
-    const r = await askAI([{ role: 'user', content: p }]);
-    if (!r.text) return interaction.editReply({ content: 'لا رد.' });
-    const footer = r.provider && r.provider !== 'none' ? `\n-# 🤖 ${r.provider}` : '';
-    return interaction.editReply({ content: r.text.slice(0, 1900) + footer });
-  },
+  const p = interaction.options.getString('prompt');
+  await interaction.deferReply();
+  const r = await askAI(
+    [{ role: 'user', content: p }],
+    { sessionKey: interaction.user.id }
+  );
+  if (!r.text) return interaction.editReply({ content: 'لا رد.' });
+  const footer = r.provider && r.provider !== 'none' ? `\n-# 🤖 ${r.provider}` : '';
+  return interaction.editReply({ content: r.text.slice(0, 1900) + footer });
+},
 
   async setai(interaction) {
     const e = interaction.options.getBoolean('enabled');
