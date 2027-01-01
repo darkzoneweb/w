@@ -37,7 +37,9 @@ async function askInteractions(entry, messages, persona, maxTokens) {
     body: JSON.stringify({
       model: entry.model,
       input: `${persona}\n\n${prompt}`,
-      max_output_tokens: maxTokens,
+      generation_config: {
+        max_output_tokens: maxTokens,
+      },
     }),
   });
   if (!res.ok) {
