@@ -5,18 +5,22 @@ module.exports = {
   clientId: process.env.CLIENT_ID,
   ownerId: process.env.OWNER_ID,
 
-  // ─── روتر المفاتيح (بالترتيب: الأسرع أولاً) ───
+  // ─── روتر المفاتيح — الشغالة فقط (ALIVE) ───
   aiKeys: [
-    { provider: 'groq-1', key: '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', baseURL: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
-    { provider: 'groq-2', key: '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', baseURL: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
-    { provider: 'cerebras', key: 'csk-m4668xx9rcvt82k8v3f8r8c896h5xkx28rycpc2y8tv6dhyv', baseURL: 'https://api.cerebras.ai/v1', model: 'llama-3.3-70b' },
-    { provider: 'gemini', key: 'AIzaSyBvjndJ_oz-Nh61VCl27wHv0-nAM7TxH2A', baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/', model: 'gemini-2.0-flash' },
-    { provider: 'or-deepseek', key: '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', baseURL: 'https://openrouter.ai/api/v1', model: 'deepseek/deepseek-chat' },
-    { provider: 'or-glm', key: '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', baseURL: 'https://openrouter.ai/api/v1', model: 'z-ai/glm-4.5-air:free' },
-    { provider: 'or-grok', key: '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', baseURL: 'https://openrouter.ai/api/v1', model: 'x-ai/grok-4.1-fast:free' },
-    { provider: 'or-kimi', key: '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', baseURL: 'https://openrouter.ai/api/v1', model: 'moonshotai/kimi-k2:free' },
-    { provider: 'or-qwen', key: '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', baseURL: 'https://openrouter.ai/api/v1', model: 'qwen/qwen3-coder:free' },
-    { provider: 'or-gptoss', key: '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', baseURL: 'https://openrouter.ai/api/v1', model: 'openai/gpt-oss-120b:free' },
+    // Groq — سريع جداً
+    { provider: 'groq-2', key: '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', baseURL: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
+
+    // Cerebras — استدلال فوري
+    { provider: 'cerebras', key: 'csk-2feh4665p9y32jwy5etm3fkd8cfh52w4dj3t2ekd5t2yh43k', baseURL: 'https://api.cerebras.ai/v1', model: 'llama-3.3-70b' },
+
+    // NVIDIA NIM — نماذج متعددة
+    { provider: 'nvidia', key: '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', baseURL: 'https://integrate.api.nvidia.com/v1', model: 'meta/llama-3.3-70b-instruct' },
+
+    // Codestral (Mistral) — ممتاز للكود والشرح
+    { provider: 'codestral', key: '2kutMTaniEaGOJXkOWBcyt9eE70ZmS4r', baseURL: 'https://codestral.mistral.ai/v1', model: 'codestral-latest' },
+
+    // Chutes — نماذج مفتوحة قوية
+    { provider: 'chutes', key: 'cpk_54cf325756a54a84a7730eb12b7a203e.d2055a9231325ba5b31b765bb0001987.EJPb6s3CY2MyOPgQtNwJAew9aic7hRHA', baseURL: 'https://llm.chutes.ai/v1', model: 'deepseek-ai/DeepSeek-V3-0324' },
   ],
 
   defaultPersona:
