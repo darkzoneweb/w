@@ -1,0 +1,22 @@
+{
+  "name": "darkzone-ps4-bot",
+  "version": "3.0.0",
+  "description": "DARK ZONE — PS4 Jailbreak specialized Discord Bot",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "deploy": "node deploy-commands.js",
+    "setup": "bash start.sh"
+  },
+  "dependencies": {
+    "discord.js": "^14.16.3",
+    "better-sqlite3": "^11.5.0",
+    "@discordjs/rest": "^2.4.0",
+    "discord-api-types": "^0.37.90",
+    "dotenv": "^16.4.5",
+    "ms": "^2.1.3",
+    "openai": "^4.73.0",
+    "nanoid": "^5.0.7"
+  },
+  "engines": { "node": ">=20.0.0" }
+}
