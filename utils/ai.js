@@ -24,7 +24,7 @@ function isRefusal(text) {
 function getClient(entry) {
   const id = entry.provider + '::' + entry.key.slice(-8);
   if (!clientCache.has(id)) {
-    clientCache.set(id, new OpenAI({ apiKey: entry.key, baseURL: entry.baseURL }));
+    clientCache.set(id, new OpenAI({ apiKey: entry.key, baseURL: entry.baseURL, timeout: 20000, maxRetries: 0 }));
   }
   return clientCache.get(id);
 }
@@ -33,6 +33,7 @@ async function askInteractions(entry, messages, persona, maxTokens) {
   const prompt = messages.map(m => `${m.role}: ${m.content}`).join('\n');
   const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
+    signal: AbortSignal.timeout(20000),
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': entry.key },
     body: JSON.stringify({
       model: entry.model,
@@ -79,6 +80,7 @@ async function askAI(messages, opts = {}) {
 
   let lastError = '';
   let refusals = 0;
+  let refused = null;
 
   for (const entry of order) {
     try {
@@ -103,6 +105,7 @@ async function askAI(messages, opts = {}) {
 
       if (isRefusal(text) && refusals < 3) {
         refusals++;
+        refused ??= { text, tokens, provider: entry.provider, model: entry.model };
         console.warn(`[ai] ⚠️ ${entry.provider} refused — trying next`);
         lastError = `${entry.provider}: refused`;
         continue;
@@ -119,6 +122,9 @@ async function askAI(messages, opts = {}) {
       console.warn(`[ai] ❌ ${entry.provider} → ${(e.message || '').slice(0, 100)}`);
     }
   }
+
+  // إذا ما رد أي مزود غيره، نعرض الرد اللي اعتبرناه رفض بدل رسالة خطأ
+  if (refused) return refused;
 
   return { text: `كل المزودين فشلوا. آخر خطأ: ${lastError.slice(0, 300)}`, tokens: 0, provider: 'none' };
 }
