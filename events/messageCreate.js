@@ -44,15 +44,29 @@ module.exports = {
     if (g.ai_enabled && (mentioned || isReply)) {
       if (g.ai_channel && g.ai_channel !== message.channel.id) return;
       await message.channel.sendTyping().catch(() => {});
-      const history = await message.channel.messages.fetch({ limit: 10 }).catch(() => new Map());
+
+      const history = await message.channel.messages.fetch({ limit: 15 }).catch(() => new Map());
       const context = [...history.values()]
         .reverse()
-        .filter(m => !m.author.bot && m.id !== message.id)
-        .map(m => ({ role: 'user', content: `${m.author.username}: ${m.content}` }));
+        .filter(m => m.id !== message.id)
+        .filter(m => !m.author.bot || m.author.id === client.user.id)
+        .map(m => {
+          if (m.author.id === client.user.id) {
+            return { role: 'assistant', content: m.content };
+          }
+          return { role: 'user', content: `${m.author.username}: ${m.content}` };
+        });
+
+      const userPrompt = message.content.replace(/<@!?\d+>/g, '').trim() || 'مرحبا';
+
       const r = await askAI(
-        [...context, { role: 'user', content: message.content.replace(/<@!?\d+>/g, '').trim() || 'مرحبا' }],
-        { persona: g.ai_persona || config.defaultPersona }
+        [...context, { role: 'user', content: userPrompt }],
+        {
+          persona: g.ai_persona || config.defaultPersona,
+          sessionKey: message.author.id,
+        }
       );
+
       if (r.text) {
         await message.reply({ content: r.text.slice(0, 1900), allowedMentions: { repliedUser: false } }).catch(() => {});
         q.logAI(message.author.id, message.guild.id, r.tokens);
