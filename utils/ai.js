@@ -3,6 +3,23 @@ const config = require('../config');
 
 const clientCache = new Map();
 let lastGoodIndex = 0;
+const sessionProvider = new Map();
+
+const REFUSAL_PATTERNS = [
+  /I can(?:not|'t) (?:help|assist|provide|do|comply)/i,
+  /I'm (?:sorry|not able|unable)/i,
+  /I (?:must|have to) (?:decline|refuse)/i,
+  /ما (?:أقدر|استطيع|أستطيع)/i,
+  /لا (?:يمكنني|أستطيع|اقدر)/i,
+  /آسف[،,]? (?:لا|ما)/i,
+  /غير (?:مناسب|أخلاقي|مسموح)/i,
+  /مخالف (?:للسياسات|للقواعد)/i,
+];
+
+function isRefusal(text) {
+  if (!text || text.length < 8) return false;
+  return REFUSAL_PATTERNS.some(p => p.test(text));
+}
 
 function getClient(entry) {
   const id = entry.provider + '::' + entry.key.slice(-8);
@@ -16,10 +33,7 @@ async function askInteractions(entry, messages, persona, maxTokens) {
   const prompt = messages.map(m => `${m.role}: ${m.content}`).join('\n');
   const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': entry.key,
-    },
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': entry.key },
     body: JSON.stringify({
       model: entry.model,
       input: `${persona}\n\n${prompt}`,
@@ -35,24 +49,34 @@ async function askInteractions(entry, messages, persona, maxTokens) {
   if (typeof data.output === 'string') text = data.output;
   else if (typeof data.text === 'string') text = data.text;
   else if (typeof data.response === 'string') text = data.response;
-  else if (Array.isArray(data.steps)) {
-    text = data.steps.map(s => s.output || s.text || '').join('');
-  } else if (Array.isArray(data.outputs)) {
-    text = data.outputs.map(o => o.text || o.content || '').join('');
-  }
+  else if (Array.isArray(data.steps)) text = data.steps.map(s => s.output || s.text || '').join('');
+  else if (Array.isArray(data.outputs)) text = data.outputs.map(o => o.text || o.content || '').join('');
   return { text: String(text).trim(), tokens: data.usage?.total_tokens || 0 };
 }
 
 async function askAI(messages, opts = {}) {
-  const { persona = config.defaultPersona, temperature = 0.7, maxTokens = 900 } = opts;
+  const { persona = config.defaultPersona, temperature = 0.7, maxTokens = 900, sessionKey } = opts;
 
   if (!config.aiKeys || !config.aiKeys.length) {
     return { text: 'AI غير مفعّل — ما فيه مفاتيح.', tokens: 0, provider: 'none' };
   }
 
-  const start = lastGoodIndex % config.aiKeys.length;
-  const order = [...config.aiKeys.slice(start), ...config.aiKeys.slice(0, start)];
+  let order;
+  if (sessionKey && sessionProvider.has(sessionKey)) {
+    const stickyIdx = sessionProvider.get(sessionKey);
+    const sticky = config.aiKeys[stickyIdx];
+    if (sticky) {
+      order = [sticky, ...config.aiKeys.filter((_, i) => i !== stickyIdx)];
+    } else {
+      order = [...config.aiKeys];
+    }
+  } else {
+    const start = lastGoodIndex % config.aiKeys.length;
+    order = [...config.aiKeys.slice(start), ...config.aiKeys.slice(0, start)];
+  }
+
   let lastError = '';
+  let refusals = 0;
 
   for (const entry of order) {
     try {
@@ -75,7 +99,16 @@ async function askAI(messages, opts = {}) {
 
       if (!text) { lastError = `${entry.provider}: empty`; continue; }
 
-      lastGoodIndex = config.aiKeys.indexOf(entry);
+      if (isRefusal(text) && refusals < 3) {
+        refusals++;
+        console.warn(`[ai] ⚠️ ${entry.provider} refused — trying next`);
+        lastError = `${entry.provider}: refused`;
+        continue;
+      }
+
+      const idx = config.aiKeys.indexOf(entry);
+      if (sessionKey) sessionProvider.set(sessionKey, idx);
+      lastGoodIndex = idx;
       console.log(`[ai] ✅ ${entry.provider} (${entry.model})`);
       return { text, tokens, provider: entry.provider, model: entry.model };
 
