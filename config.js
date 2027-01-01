@@ -6,7 +6,7 @@ module.exports = {
   ownerId: process.env.OWNER_ID,
 
   // المفتاح من Variables في Railway
-  gemini: { key: process.env.GEMINI_API_KEY, model: 'gemini-4-hydrogen' },
+  gemini: { key: process.env.GEMINI_API_KEY, model: 'gemini-3.5-flash-lite' },
 
   defaultPersona:
     'أنت DARK ZONE، مساعد خبير في تهكير PS4 (Jailbreak) لمجتمع عربي متخصص. ' +
