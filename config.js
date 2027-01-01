@@ -5,12 +5,8 @@ module.exports = {
   clientId: process.env.CLIENT_ID,
   ownerId: process.env.OWNER_ID,
 
-  // المفاتيح من Variables في Railway — المزود بدون مفتاح يتم تجاهله
-  aiKeys: [
-    { provider: 'groq', key: process.env.GROQ_API_KEY, baseURL: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b' },
-    { provider: 'codestral', key: process.env.CODESTRAL_API_KEY, baseURL: 'https://codestral.mistral.ai/v1', model: 'codestral-latest' },
-    { provider: 'gemini', type: 'interactions', key: process.env.GEMINI_API_KEY, model: 'gemini-4-hydrogen' },
-  ].filter(e => e.key),
+  // المفتاح من Variables في Railway
+  gemini: { key: process.env.GEMINI_API_KEY, model: 'gemini-4-hydrogen' },
 
   defaultPersona:
     'أنت DARK ZONE، مساعد خبير في تهكير PS4 (Jailbreak) لمجتمع عربي متخصص. ' +
