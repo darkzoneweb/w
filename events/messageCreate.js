@@ -48,7 +48,7 @@ module.exports = {
       const history = await message.channel.messages.fetch({ limit: 15 }).catch(() => new Map());
       const context = [...history.values()]
         .reverse()
-        .filter(m => m.id !== message.id)
+        .filter(m => m.id !== message.id && m.content)
         .filter(m => !m.author.bot || m.author.id === client.user.id)
         .map(m => {
           if (m.author.id === client.user.id) {
