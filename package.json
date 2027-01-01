@@ -1,6 +1,0 @@
-{
-  "name": "dar-alhadaya",
-  "type": "module",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=20" }
-}
