@@ -1,9 +1,10 @@
 const config = require('../config');
 
 const GEMINI_MODELS = [
-  'gemini-2.0-flash',
-  'gemini-2.0-flash-lite',
-  'gemini-2.5-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-3.6-flash',
+  'gemini-4-argon',
 ];
 
 const REFUSAL_PATTERNS = [
@@ -110,11 +111,11 @@ async function askAI(messages, opts = {}) {
   console.error('[ai] ALL FAILED →', lastError);
 
   let friendly = '⚠️ تعذر الحصول على الرد من Gemini.';
-  if (/401|403|API key not valid|invalid/i.test(lastError)) friendly = '⚠️ مفتاح GEMINI_KEY غير صالح أو منتهي. ولّد مفتاحاً جديداً من Google AI Studio وحدّثه في Railway Variables.';
-  else if (/429|quota|exceeded/i.test(lastError)) friendly = '⚠️ انتهت الحصة اليومية المجانية لمفتاح Gemini. جرّب بعد منتصف الليل UTC أو استخدم مفتاحاً آخر.';
-  else if (/503|high demand|overloaded/i.test(lastError)) friendly = '⚠️ نماذج Gemini عليها ضغط حالياً من Google نفسها. جرّب بعد دقائق.';
-  else if (/TIMEOUT/i.test(lastError)) friendly = '⚠️ الاتصال بـ Gemini انتهت مهلته (20 ثانية). جرّب مرة ثانية.';
-  else if (/404|not found|not supported/i.test(lastError)) friendly = '⚠️ اسم النموذج غير متاح لحسابك.';
+  if (/401|403|API key not valid|invalid/i.test(lastError)) friendly = '⚠️ مفتاح GEMINI_KEY غير صالح أو منتهي.';
+  else if (/429|quota|exceeded/i.test(lastError)) friendly = '⚠️ انتهت الحصة اليومية المجانية.';
+  else if (/503|high demand|overloaded/i.test(lastError)) friendly = '⚠️ نماذج Gemini عليها ضغط حالياً.';
+  else if (/TIMEOUT/i.test(lastError)) friendly = '⚠️ الاتصال بـ Gemini انتهت مهلته.';
+  else if (/404|not found|not supported|no longer available/i.test(lastError)) friendly = '⚠️ اسم النموذج غير متاح لحسابك — جرّب تحديث النماذج.';
 
   return {
     text: `${friendly}\n\`\`\`${lastError.slice(0, 200)}\`\`\``,
