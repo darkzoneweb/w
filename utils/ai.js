@@ -1,9 +1,9 @@
 const config = require('../config');
 
 const GEMINI_MODELS = [
-  process.env.GEMINI_MODEL || 'gemini-4-hydrogen',
-  'gemini-4-flash',
-  'gemini-2.0-flash',
+  'gemini-3.8-flash',
+  'gemini-3.8-flash-lite',
+  'gemini-4-hydrogen',
 ];
 
 const REFUSAL_PATTERNS = [
@@ -24,27 +24,42 @@ function isRefusal(text) {
 
 async function askInteractions(key, model, messages, persona, maxTokens) {
   const prompt = messages.map(m => `${m.role}: ${m.content}`).join('\n');
-  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({
-      model,
-      input: `${persona}\n\n${prompt}`,
-      generation_config: { max_output_tokens: maxTokens },
-    }),
-  });
-  if (!res.ok) {
-    const err = await res.text().catch(() => '');
-    throw new Error(`HTTP ${res.status} ${err.slice(0, 150)}`);
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+
+  try {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        model,
+        input: `${persona}\n\n${prompt}`,
+        generation_config: { max_output_tokens: maxTokens },
+      }),
+      signal: controller.signal,
+    });
+
+    if (!res.ok) {
+      const err = await res.text().catch(() => '');
+      throw new Error(`HTTP ${res.status} ${err.slice(0, 150)}`);
+    }
+
+    const data = await res.json();
+    let text = '';
+    if (typeof data.output === 'string') text = data.output;
+    else if (typeof data.text === 'string') text = data.text;
+    else if (typeof data.response === 'string') text = data.response;
+    else if (Array.isArray(data.steps)) text = data.steps.map(s => s.output || s.text || '').join('');
+    else if (Array.isArray(data.outputs)) text = data.outputs.map(o => o.text || o.content || '').join('');
+
+    return { text: String(text).trim(), tokens: data.usage?.total_tokens || 0 };
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('timeout after 20s');
+    throw e;
+  } finally {
+    clearTimeout(timeout);
   }
-  const data = await res.json();
-  let text = '';
-  if (typeof data.output === 'string') text = data.output;
-  else if (typeof data.text === 'string') text = data.text;
-  else if (typeof data.response === 'string') text = data.response;
-  else if (Array.isArray(data.steps)) text = data.steps.map(s => s.output || s.text || '').join('');
-  else if (Array.isArray(data.outputs)) text = data.outputs.map(o => o.text || o.content || '').join('');
-  return { text: String(text).trim(), tokens: data.usage?.total_tokens || 0 };
 }
 
 async function askAI(messages, opts = {}) {
@@ -83,7 +98,7 @@ async function askAI(messages, opts = {}) {
         const msg = (e.message || String(e)).slice(0, 150);
         lastError = `${model}: ${msg}`;
         console.warn(`[ai] ❌ ${model} attempt ${attempt} → ${msg.slice(0, 100)}`);
-        if (/503|429|500/.test(msg) && attempt === 1) {
+        if (/503|429|500|timeout/.test(msg) && attempt === 1) {
           await new Promise(res => setTimeout(res, 1500));
           continue;
         }
@@ -93,7 +108,7 @@ async function askAI(messages, opts = {}) {
   }
 
   return {
-    text: `⚠️ تعذر الحصول على الرد من جيميناي حالياً (ضغط على السيرفر). جرّب بعد دقيقة.\n\`\`\`${lastError.slice(0, 200)}\`\`\``,
+    text: '⚠️ تعذر الحصول على الرد من جيميناي حالياً (ضغط على السيرفر). جرّب بعد دقيقة.',
     tokens: 0,
     provider: 'none',
   };
