@@ -406,16 +406,29 @@ const logic = {
   },
 
   async ask(interaction) {
-  const p = interaction.options.getString('prompt');
-  await interaction.deferReply();
-  const r = await askAI(
-    [{ role: 'user', content: p }],
-    { sessionKey: interaction.user.id }
-  );
-  if (!r.text) return interaction.editReply({ content: 'لا رد.' });
-  const footer = r.provider && r.provider !== 'none' ? `\n-# 🤖 ${r.provider}` : '';
-  return interaction.editReply({ content: r.text.slice(0, 1900) + footer });
-},
+    const p = interaction.options.getString('prompt');
+    await interaction.deferReply();
+
+    try {
+      const timeoutPromise = new Promise((_, rej) =>
+        setTimeout(() => rej(new Error('timeout 45s')), 45000)
+      );
+      const r = await Promise.race([
+        askAI([{ role: 'user', content: p }], { sessionKey: interaction.user.id }),
+        timeoutPromise,
+      ]);
+
+      if (!r || !r.text) {
+        return interaction.editReply({ content: '⚠️ الـ AI ما رد حالياً. جرّب مرة ثانية.' });
+      }
+
+      const footer = r.provider && r.provider !== 'none' ? `\n-# 🤖 ${r.provider}` : '';
+      return interaction.editReply({ content: r.text.slice(0, 1900) + footer });
+    } catch (e) {
+      console.error('[ask error]', e.message);
+      return interaction.editReply({ content: '⚠️ انتهت مهلة الاتصال بالـ AI. جرّب مرة ثانية.' }).catch(() => {});
+    }
+  },
 
   async setai(interaction) {
     const e = interaction.options.getBoolean('enabled');
