@@ -1,7 +1,14 @@
+const OpenAI = require('openai');
 const config = require('../config');
 
-let lastGoodIndex = 0;
-const sessionProvider = new Map();
+const clientCache = new Map();
+
+// 3 نماذج Gemini بالترتيب — الأقوى أولاً ثم الأخف
+const GEMINI_MODELS = [
+  process.env.GEMINI_MODEL || 'gemini-4-hydrogen',
+  'gemini-4-flash',
+  'gemini-2.0-flash',
+];
 
 const REFUSAL_PATTERNS = [
   /I can(?:not|'t) (?:help|assist|provide|do|comply)/i,
@@ -19,17 +26,15 @@ function isRefusal(text) {
   return REFUSAL_PATTERNS.some(p => p.test(text));
 }
 
-async function askInteractions(entry, messages, persona, maxTokens) {
+async function askInteractions(key, model, messages, persona, maxTokens) {
   const prompt = messages.map(m => `${m.role}: ${m.content}`).join('\n');
   const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': entry.key },
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
-      model: entry.model,
+      model,
       input: `${persona}\n\n${prompt}`,
-      generation_config: {
-        max_output_tokens: maxTokens,
-      },
+      generation_config: { max_output_tokens: maxTokens },
     }),
   });
   if (!res.ok) {
@@ -41,51 +46,58 @@ async function askInteractions(entry, messages, persona, maxTokens) {
   if (typeof data.output === 'string') text = data.output;
   else if (typeof data.text === 'string') text = data.text;
   else if (typeof data.response === 'string') text = data.response;
-  else if (Array.isArray(data.steps)) {
-    // الرد النصي داخل خطوات model_output
-    text = data.steps
-      .filter(s => s.type === 'model_output')
-      .flatMap(s => s.content || [])
-      .filter(c => c.type === 'text')
-      .map(c => c.text)
-      .join('');
-  }
+  else if (Array.isArray(data.steps)) text = data.steps.map(s => s.output || s.text || '').join('');
   else if (Array.isArray(data.outputs)) text = data.outputs.map(o => o.text || o.content || '').join('');
   return { text: String(text).trim(), tokens: data.usage?.total_tokens || 0 };
 }
 
 async function askAI(messages, opts = {}) {
-  const { persona = config.defaultPersona, maxTokens = 900, sessionKey } = opts;
-  const entry = config.aiKeys[0];
+  const { persona = config.defaultPersona, maxTokens = 900 } = opts;
+  const key = process.env.GEMINI_KEY;
 
-  if (!entry) {
-    console.warn('[ai] GEMINI_KEY missing');
-    return { text: 'GEMINI_KEY غير مضبوط في Variables', tokens: 0, provider: 'none' };
+  if (!key) {
+    return { text: '⚠️ GEMINI_KEY غير مضبوط في Railway Variables.', tokens: 0, provider: 'none' };
   }
 
-  let reply;
-  // محاولة ثانية على نفس المزود فقط عند الرفض
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    try {
-      const r = await askInteractions(entry, messages, persona, maxTokens);
-      if (!r.text) throw new Error('empty response');
-      reply = { text: r.text, tokens: (reply?.tokens || 0) + r.tokens, provider: entry.provider, model: entry.model };
-      if (!isRefusal(r.text)) break;
-      console.warn(`[ai] ⚠️ ${entry.provider} refused (attempt ${attempt})`);
-    } catch (e) {
-      console.warn(`[ai] ❌ ${entry.provider} → ${(e.message || String(e)).slice(0, 200)}`);
-      break;
+  let lastError = '';
+  let refusals = 0;
+
+  for (const model of GEMINI_MODELS) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const r = await askInteractions(key, model, messages, persona, maxTokens);
+
+        if (!r.text) {
+          lastError = `${model}: empty response`;
+          console.warn(`[ai] ⚠️ ${model} attempt ${attempt} → empty, retrying`);
+          await new Promise(res => setTimeout(res, 1200));
+          continue;
+        }
+
+        if (isRefusal(r.text) && refusals < 2) {
+          refusals++;
+          console.warn(`[ai] ⚠️ ${model} refused — trying next`);
+          lastError = `${model}: refused`;
+          break;
+        }
+
+        console.log(`[ai] ✅ gemini (${model})`);
+        return { text: r.text, tokens: r.tokens, provider: 'gemini', model };
+      } catch (e) {
+        const msg = (e.message || String(e)).slice(0, 150);
+        lastError = `${model}: ${msg}`;
+        console.warn(`[ai] ❌ ${model} attempt ${attempt} → ${msg.slice(0, 100)}`);
+        // إذا 503 أو 429 → انتظر قصير وجرب نفس النموذج مرة ثانية
+        if (/503|429|500/.test(msg) && attempt === 1) {
+          await new Promise(res => setTimeout(res, 1500));
+          continue;
+        }
+        break; // انتقل للنموذج التالي
+      }
     }
   }
 
-  if (!reply) {
-    return { text: 'تعذر الحصول على رد من Gemini. حاول مرة ثانية.', tokens: 0, provider: 'none' };
-  }
-
-  lastGoodIndex = 0;
-  if (sessionKey) sessionProvider.set(sessionKey, lastGoodIndex);
-  console.log(`[ai] ✅ ${entry.provider} (${entry.model})`);
-  return reply;
+  return { text: `⚠️ تعذر الحصول على الرد من جيميناي حالياً (ضغط على السيرفر). جرّب بعد دقيقة.\n\`\`\`${lastError.slice(0, 200)}\`\`\``, tokens: 0, provider: 'none' };
 }
 
 module.exports = { askAI };
