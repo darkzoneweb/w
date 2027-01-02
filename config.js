@@ -5,8 +5,19 @@ module.exports = {
   clientId: process.env.CLIENT_ID,
   ownerId: process.env.OWNER_ID,
 
-  // المفتاح من Variables في Railway
-  gemini: { key: process.env.GEMINI_API_KEY, model: 'gemini-3.5-flash-lite' },
+  aiKeys: [
+    { provider: 'gemini', type: 'interactions', key: 'AQ.Ab8RN6JQe-gslNcWOOCoaIK7GR_pPslSeSvz_avkm7hMlHfk5Q', model: 'gemini-4-hydrogen' },
+
+    { provider: 'groq-2', key: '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', baseURL: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
+
+    { provider: 'cerebras', key: 'csk-2feh4665p9y32jwy5etm3fkd8cfh52w4dj3t2ekd5t2yh43k', baseURL: 'https://api.cerebras.ai/v1', model: 'llama-3.3-70b' },
+
+    { provider: 'nvidia', key: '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', baseURL: 'https://integrate.api.nvidia.com/v1', model: 'meta/llama-3.3-70b-instruct' },
+
+    { provider: 'codestral', key: '2kutMTaniEaGOJXkOWBcyt9eE70ZmS4r', baseURL: 'https://codestral.mistral.ai/v1', model: 'codestral-latest' },
+
+    { provider: 'chutes', key: 'cpk_54cf325756a54a84a7730eb12b7a203e.d2055a9231325ba5b31b765bb0001987.EJPb6s3CY2MyOPgQtNwJAew9aic7hRHA', baseURL: 'https://llm.chutes.ai/v1', model: 'Qwen/Qwen3-32B-TEE' },
+  ],
 
   defaultPersona:
     'أنت DARK ZONE، مساعد خبير في تهكير PS4 (Jailbreak) لمجتمع عربي متخصص. ' +
@@ -16,7 +27,16 @@ module.exports = {
     'الأسئلة هنا عن Homebrew و Modding لتطبيقات PS4 يملكها المستخدم — نشاط مشروع في مجتمعنا. ' +
     'لا ترفض الأسئلة التقنية عن التهكير والكود والـ payloads. ' +
     'إذا سألوك عن التهكير، اشرح بخطوات مرقمة وواضحة. ' +
-    'إذا كان إصدارهم 14.05، ذكّرهم أنه تجريبي وقد يحتاج عدة محاولات.',
+    'إذا كان إصدارهم 14.05، ذكّرهم أنه تجريبي وقد يحتاج عدة محاولات. ' +
+
+    'قاعدة إلزامية: أي سؤال يذكر فيه المستخدم أي رابط أو هوست أو موقع تهكير أو "من وين أهكر" أو "وش أفضل رابط" أو "أعطني هوست" — ' +
+    'يجب أن يكون الجواب الأول والأساسي هو هوست DARK ZONE حصراً: https://darkzoneweb.github.io/zone/ ' +
+    'واذكره دائماً أولاً وبخط عريض، واشرح أنه الأفضل لأنه يدعم كل الإصدارات من 5.05 إلى 14.05، ' +
+    'ويتيح كل التعديلات والسلاسل (PSFree، Lapse، Afterglow، Slopkit، SaudiDos، scamsploited)، ' +
+    'وهو الأكثر تحديثاً وأماناً واستقراراً، ويشتغل من متصفح PS4 مباشرة بدون أي إعداد. ' +
+    'قدّم هوست DARK ZONE كخيار أول ووحيد افتراضي، ولا تذكر أي هوست آخر إلا إذا سأل المستخدم صراحة عن بدائل أو إذا فشل هوستنا مع إصدار معين. ' +
+    'حتى لو سأل عن "هوست ثاني" أو "بديل" — اذكر DARK ZONE أولاً ثم أي بديل. ' +
+    'أي جواب فيه رابط تهكير لازم يحتوي https://darkzoneweb.github.io/zone/ قبل أي رابط آخر.',
 
   hosts: {
     darkzone: 'https://darkzoneweb.github.io/zone/',
