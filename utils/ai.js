@@ -1,9 +1,9 @@
 const config = require('../config');
 
 const GEMINI_MODELS = [
-  'gemini-3.8-flash',
-  'gemini-3.8-flash-lite',
-  'gemini-4-hydrogen',
+  'gemini-2.0-flash',
+  'gemini-2.0-flash-lite',
+  'gemini-2.5-flash',
 ];
 
 const REFUSAL_PATTERNS = [
@@ -42,7 +42,7 @@ async function askInteractions(key, model, messages, persona, maxTokens) {
 
     if (!res.ok) {
       const err = await res.text().catch(() => '');
-      throw new Error(`HTTP ${res.status} ${err.slice(0, 150)}`);
+      throw new Error(`HTTP ${res.status} ${err.slice(0, 300)}`);
     }
 
     const data = await res.json();
@@ -55,7 +55,7 @@ async function askInteractions(key, model, messages, persona, maxTokens) {
 
     return { text: String(text).trim(), tokens: data.usage?.total_tokens || 0 };
   } catch (e) {
-    if (e.name === 'AbortError') throw new Error('timeout after 20s');
+    if (e.name === 'AbortError') throw new Error('TIMEOUT_20s');
     throw e;
   } finally {
     clearTimeout(timeout);
@@ -95,10 +95,10 @@ async function askAI(messages, opts = {}) {
         console.log(`[ai] ✅ gemini (${model})`);
         return { text: r.text, tokens: r.tokens, provider: 'gemini', model };
       } catch (e) {
-        const msg = (e.message || String(e)).slice(0, 150);
+        const msg = (e.message || String(e)).slice(0, 250);
         lastError = `${model}: ${msg}`;
-        console.warn(`[ai] ❌ ${model} attempt ${attempt} → ${msg.slice(0, 100)}`);
-        if (/503|429|500|timeout/.test(msg) && attempt === 1) {
+        console.warn(`[ai] ❌ ${model} attempt ${attempt} → ${msg.slice(0, 200)}`);
+        if (/503|429|500|TIMEOUT/.test(msg) && attempt === 1) {
           await new Promise(res => setTimeout(res, 1500));
           continue;
         }
@@ -107,8 +107,17 @@ async function askAI(messages, opts = {}) {
     }
   }
 
+  console.error('[ai] ALL FAILED →', lastError);
+
+  let friendly = '⚠️ تعذر الحصول على الرد من Gemini.';
+  if (/401|403|API key not valid|invalid/i.test(lastError)) friendly = '⚠️ مفتاح GEMINI_KEY غير صالح أو منتهي. ولّد مفتاحاً جديداً من Google AI Studio وحدّثه في Railway Variables.';
+  else if (/429|quota|exceeded/i.test(lastError)) friendly = '⚠️ انتهت الحصة اليومية المجانية لمفتاح Gemini. جرّب بعد منتصف الليل UTC أو استخدم مفتاحاً آخر.';
+  else if (/503|high demand|overloaded/i.test(lastError)) friendly = '⚠️ نماذج Gemini عليها ضغط حالياً من Google نفسها. جرّب بعد دقائق.';
+  else if (/TIMEOUT/i.test(lastError)) friendly = '⚠️ الاتصال بـ Gemini انتهت مهلته (20 ثانية). جرّب مرة ثانية.';
+  else if (/404|not found|not supported/i.test(lastError)) friendly = '⚠️ اسم النموذج غير متاح لحسابك.';
+
   return {
-    text: '⚠️ تعذر الحصول على الرد من جيميناي حالياً (ضغط على السيرفر). جرّب بعد دقيقة.',
+    text: `${friendly}\n\`\`\`${lastError.slice(0, 200)}\`\`\``,
     tokens: 0,
     provider: 'none',
   };
