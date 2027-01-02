@@ -1,9 +1,5 @@
-const OpenAI = require('openai');
 const config = require('../config');
 
-const clientCache = new Map();
-
-// 3 نماذج Gemini بالترتيب — الأقوى أولاً ثم الأخف
 const GEMINI_MODELS = [
   process.env.GEMINI_MODEL || 'gemini-4-hydrogen',
   'gemini-4-flash',
@@ -87,17 +83,20 @@ async function askAI(messages, opts = {}) {
         const msg = (e.message || String(e)).slice(0, 150);
         lastError = `${model}: ${msg}`;
         console.warn(`[ai] ❌ ${model} attempt ${attempt} → ${msg.slice(0, 100)}`);
-        // إذا 503 أو 429 → انتظر قصير وجرب نفس النموذج مرة ثانية
         if (/503|429|500/.test(msg) && attempt === 1) {
           await new Promise(res => setTimeout(res, 1500));
           continue;
         }
-        break; // انتقل للنموذج التالي
+        break;
       }
     }
   }
 
-  return { text: `⚠️ تعذر الحصول على الرد من جيميناي حالياً (ضغط على السيرفر). جرّب بعد دقيقة.\n\`\`\`${lastError.slice(0, 200)}\`\`\``, tokens: 0, provider: 'none' };
+  return {
+    text: `⚠️ تعذر الحصول على الرد من جيميناي حالياً (ضغط على السيرفر). جرّب بعد دقيقة.\n\`\`\`${lastError.slice(0, 200)}\`\`\``,
+    tokens: 0,
+    provider: 'none',
+  };
 }
 
 module.exports = { askAI };
